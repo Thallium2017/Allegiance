@@ -1,0 +1,57 @@
+name: Build Server (with symbols)
+
+# Builds AllSrv.exe and AllLobby.exe from this branch and archives them
+# together with their PDB symbol files, so that crash dumps from a server
+# running this exact build can be fully decoded.
+
+on:
+  push:
+    branches: [ "server-build" ]
+  workflow_dispatch:
+
+jobs:
+  build-server:
+    runs-on: windows-2022
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Add MSBuild to PATH
+      uses: microsoft/setup-msbuild@v2
+
+    - name: Setup NuGet
+      uses: NuGet/setup-nuget@v2
+
+    - name: Restore NuGet packages
+      run: nuget restore VS2022\Allegiance.sln
+
+    - name: Build Server and Lobby (FZRetail, Win32)
+      shell: cmd
+      run: |
+        msbuild VS2022\Allegiance.sln /m /p:Configuration=FZRetail /p:Platform=Win32 /t:Server;Lobby /v:minimal
+
+    - name: Collect binaries and symbols
+      shell: pwsh
+      run: |
+        $out = "server-build-output"
+        New-Item -ItemType Directory -Force $out | Out-Null
+        $obj = "objsv143\FZRetail"
+        foreach ($dir in "FedSrv", "Lobby", "AGC") {
+          if (Test-Path "$obj\$dir") {
+            Get-ChildItem "$obj\$dir\*" -Include *.exe, *.dll, *.pdb, *.map |
+              Copy-Item -Destination $out
+          }
+        }
+        "commit: $env:GITHUB_SHA" | Out-File "$out\BUILD_INFO.txt" -Encoding utf8
+        "branch: $env:GITHUB_REF_NAME" | Out-File "$out\BUILD_INFO.txt" -Encoding utf8 -Append
+        "run:    $env:GITHUB_RUN_ID" | Out-File "$out\BUILD_INFO.txt" -Encoding utf8 -Append
+        Get-ChildItem $out | Format-Table Name, Length
+
+    - name: Upload server build
+      uses: actions/upload-artifact@v4
+      with:
+        name: allegiance-server-${{ github.sha }}
+        path: server-build-output
+        if-no-files-found: error
+        retention-days: 90
