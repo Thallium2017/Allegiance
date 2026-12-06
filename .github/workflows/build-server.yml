@@ -26,10 +26,10 @@ jobs:
     - name: Restore NuGet packages
       run: nuget restore VS2022\Allegiance.sln
 
-    - name: Build Server and Lobby (FZRetail, Win32)
+    - name: Build Server, Lobby and AGC (FZRetail, Win32)
       shell: cmd
       run: |
-        msbuild VS2022\Allegiance.sln /m /p:Configuration=FZRetail /p:Platform=Win32 /t:Server;Lobby /v:minimal
+        msbuild VS2022\Allegiance.sln /m /p:Configuration=FZRetail /p:Platform=Win32 /t:Server;Lobby;AGC /v:minimal
 
     - name: Collect binaries and symbols
       shell: pwsh
