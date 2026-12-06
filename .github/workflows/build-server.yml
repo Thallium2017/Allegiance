@@ -29,6 +29,8 @@ jobs:
     - name: Build Server, Lobby and AGC (FZRetail, Win32)
       shell: cmd
       run: |
+        rem AGC pre-build step writes generated files here before MSBuild creates the folder
+        if not exist objsv143\FZRetail\AGC mkdir objsv143\FZRetail\AGC
         msbuild VS2022\Allegiance.sln /m /p:Configuration=FZRetail /p:Platform=Win32 /t:Server;Lobby;AGC /v:minimal
 
     - name: Collect binaries and symbols
